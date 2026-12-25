@@ -1,6 +1,6 @@
 # Ski World
 
-A skiing game for the browser, made with three.js. Five countries, three slopes each, races against friends, daily challenges, an endless world tour, and secrets to find on every mountain.
+A skiing and snowboarding game for the browser, made with three.js. Five countries, three slopes each, races against friends, daily challenges, an endless world tour, and secrets to find on every mountain.
 
 Works on computers, iPads and phones. Play with a keyboard, touch or an Xbox controller.
 
