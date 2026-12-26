@@ -160,6 +160,55 @@ input[type=text]{font:inherit;color:#fff;background:rgba(255,255,255,.12);border
 </div>
 <div id="turn" hidden>Turn your phone sideways for the best view</div>
 <div id="veil"><div class="vl"><svg viewBox="-12 -12 24 24"><use href="#flakeIcon"/></svg><div id="vTitle">Getting the snow ready</div><p id="vFact"></p></div></div>
+<script>
+/* Counts plays for the private stats page. Sends a random device ID, which runs were
+   played and for how long. No names, race codes or addresses. Public copies only. */
+(() => {
+  try {
+    const TO = "https://ski-world-stats.gcreek.workers.dev/hit";
+    if (!/\.github\.io$/.test(location.hostname) || navigator.webdriver || !navigator.sendBeacon) return;
+    const id = () => [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, "0")).join("");
+    let player;
+    try {
+      player = localStorage.getItem("ski-world-count");
+      if (!player) localStorage.setItem("ski-world-count", player = id());
+    } catch { player = player || id(); }
+
+    const RIDE = ["intro", "count", "run", "finish"], START = ["intro", "count"];
+    let visit = null, was = "", last = 0, active = 0, sent = 0, dirty = false;
+    const fresh = () => { visit = { id: id(), secs: 0, runs: [], n: 0 }; };
+    const send = () => {
+      if (!visit || !dirty) return;
+      dirty = false; sent = Date.now();
+      navigator.sendBeacon(TO, JSON.stringify({ visit: visit.id, player, secs: Math.round(visit.secs),
+        runs: visit.runs.map(r => ({ ...r, secs: Math.round(r.secs) })) }));
+      visit.runs = visit.runs.slice(-10);
+    };
+    const tick = () => {
+      try {
+        const ski = window.__ski, now = Date.now(), dt = Math.min(2, (now - last) / 1000);
+        last = now;
+        if (!ski || document.hidden) return;
+        const s = ski.state, w = ski.world;
+        if (s === "pause") return;
+        if (w && ((START.includes(s) && !START.includes(was)) || (s === "run" && was === "travel"))) {
+          if (!visit || now - active > 18e5) fresh();
+          visit.runs.push({ n: visit.n++, mountain: w.country.id, slope: w.type.id, mode: ski.save.mode, secs: 0 });
+          dirty = true;
+        }
+        const run = visit && visit.runs[visit.runs.length - 1];
+        if (run && RIDE.includes(s)) { visit.secs += dt; run.secs += dt; active = now; dirty = true; }
+        const ended = s !== was && (s === "results" || s === "menu");
+        was = s;
+        if (ended || now - sent > 6e4) send();
+      } catch {}
+    };
+    setInterval(tick, 500);
+    document.addEventListener("visibilitychange", () => { if (document.hidden) send(); });
+    addEventListener("pagehide", send);
+  } catch {}
+})();
+</script>
 <script>(()=>{var Dv=Object.create;var zu=Object.defineProperty;var Uv=Object.getOwnPropertyDescriptor;var Fv=Object.getOwnPropertyNames;var Bv=Object.getPrototypeOf,Gv=Object.prototype.hasOwnProperty;var Vv=(i,e)=>()=>{try{return e||i((e={exports:{}}).exports,e),e.exports}catch(t){throw e=0,t}},yc=(i,e)=>{for(var t in e)zu(i,t,{get:e[t],enumerable:!0})},Hv=(i,e,t,n)=>{if(e&&typeof e=="object"||typeof e=="function")for(let s of Fv(e))!Gv.call(i,s)&&s!==t&&zu(i,s,{get:()=>e[s],enumerable:!(n=Uv(e,s))||n.enumerable});return i};var g0=(i,e,t)=>(t=i!=null?Dv(Bv(i)):{},Hv(e||!i||!i.__esModule?zu(t,"default",{value:i,enumerable:!0}):t,i));var x0=Uint8Array.fromBase64||(()=>{for(var i=new Uint8Array(128),e=0;e<64;e++)i[e<26?e+65:e<52?e+71:e<62?e-4:e*4-205]=e;return t=>{for(var n=t.length,s=new Uint8Array((n-(t[n-1]=="=")-(t[n-2]=="="))*3/4|0),r=0,o=0;r<n;){var a=i[t.charCodeAt(r++)],c=i[t.charCodeAt(r++)],l=i[t.charCodeAt(r++)],h=i[t.charCodeAt(r++)];s[o++]=a<<2|c>>4,s[o++]=c<<4|l>>2,s[o++]=l<<6|h}return s}})();var wp=Vv((NC,Sp)=>{"use strict";var de={};de.generateIdentifier=function(){return Math.random().toString(36).substring(2,12)};de.localCName=de.generateIdentifier();de.splitLines=function(i){return i.trim().split(`
 `).map(e=>e.trim())};de.splitSections=function(i){return i.split(`
 m=`).map((t,n)=>(n>0?"m="+t:t).trim()+`\r
